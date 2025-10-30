@@ -1,16 +1,34 @@
 using CarConsoleApp.Models;
 using Microsoft.EntityFrameworkCore;
-
 namespace CarConsoleApp;
 
 public class CarDbContext : DbContext
 {
-    public DbSet<Car> Cars { get; set; }
-    public DbSet<Owner> Owners { get; set; }
-    public DbSet<Dealer> Dealers { get; set; }
+    public DbSet<Car> Cars => Set<Car>();
+    public DbSet<Owner> Owners => Set<Owner>();
+    public DbSet<Dealer> Dealers => Set<Dealer>();
+   protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+{
+    optionsBuilder.UseSqlServer(
+        "Server=DOMEKS;Database=CarConsoleDB;Trusted_Connection=True;TrustServerCertificate=True;");
+}
 
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        optionsBuilder.UseSqlite("Data Source=cars.db");
+        modelBuilder.Entity<Car>()
+            .HasOne(c => c.Owner)
+            .WithMany(o => o.Cars)
+            .HasForeignKey(c => c.OwnerId)
+            .OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<Car>()
+            .HasOne(c => c.Dealer)
+            .WithMany(d => d.Cars)
+            .HasForeignKey(c => c.DealerId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Car>()
+            .HasIndex(c => new { c.Brand, c.Model });
     }
 }
